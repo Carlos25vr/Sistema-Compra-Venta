@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div
+        class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Directorio de Clientes</h1>
+            <p class="text-slate-500 text-sm mt-1">Gestión de relaciones comerciales y trazabilidad de compras.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div
+                class="bg-indigo-50 text-indigo-700 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border border-indigo-100">
+                {{ clientes|length }} Clientes Registrados
+            </div>
+            <button onclick="openCreateClientModal()"
+                class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-100 active:scale-95 flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Nuevo Cliente
+            </button>
+        </div>
+    </div>
+
+    <!-- Clients Table -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/50 border-b border-slate-100">
+                        <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Nombre del
+                            Cliente</th>
+                        <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Contacto</th>
+                        <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Correo
+                            Electrónico</th>
+                        <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">
+                            Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50">
+                    {% for cliente in clientes %}
+                    <tr class="hover:bg-slate-50/50 transition-colors group">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-sm">
+                                    {{ cliente.nombre[:1]|upper }}
+                                </div>
+                                <span class="font-bold text-slate-700">{{ cliente.nombre }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-slate-600 font-medium">{{ cliente.telefono or 'N/A' }}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="text-slate-500 text-sm italic">{{ cliente.correo or 'S/I' }}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <button onclick="openClientSalesModal('{{ cliente.id }}', '{{ cliente.nombre }}')"
+                                class="inline-flex items-center gap-2 bg-white hover:bg-indigo-600 hover:text-white text-indigo-600 border border-indigo-200 px-4 py-2 rounded-xl transition-all shadow-sm hover:shadow-indigo-100 active:scale-95">
+                                <span class="text-xs font-bold uppercase">Ver Ventas</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-slate-400 italic">No hay clientes registrados
+                            en el sistema.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Crear Nuevo Cliente -->
+<div id="modal_new_client"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+            <h3 class="text-xl font-bold text-slate-900">Registrar Nuevo Cliente</h3>
+            <button onclick="closeCreateClientModal()"
+                class="text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-white transition-all font-bold">&times;</button>
+        </div>
+        <form id="form_new_client" onsubmit="saveClient(event)" class="p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Nombre Completo</label>
+                <input type="text" name="nombre" required placeholder="Ej: Juan Pérez"
+                    class="w-full bg-slate-50 border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-indigo-500 transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Teléfono</label>
+                <input type="text" name="telefono" placeholder="Ej: 12345678"
+                    class="w-full bg-slate-50 border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-indigo-500 transition-all">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1.5 ml-1">Correo Electrónico</label>
+                <input type="email" name="correo" placeholder="Ej: juan@ejemplo.com"
+                    class="w-full bg-slate-50 border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-indigo-500 transition-all">
+            </div>
+            <button type="submit"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-100 transition-all active:scale-95 mt-2">
+                Guardar Cliente
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL: Historial de Ventas del Cliente -->
+<div id="modal_history"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+            <div>
+                <h3 class="text-xl font-bold text-slate-900">Historial de Compras</h3>
+                <p class="text-xs text-indigo-600 font-bold uppercase tracking-tight" id="hist_client_name"></p>
+            </div>
+            <button onclick="closeClientSalesModal()"
+                class="text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-white transition-all font-bold">&times;</button>
+        </div>
+
+        <div class="p-6 overflow-y-auto">
+            <div class="rounded-2xl border border-slate-100 overflow-hidden shadow-inner">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                        <tr>
+                            <th class="px-4 py-3">Factura</th>
+                            <th class="px-4 py-3">Fecha</th>
+                            <th class="px-4 py-3">Total</th>
+                            <th class="px-4 py-3">Saldo</th>
+                            <th class="px-4 py-3 text-right">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hist_table_body" class="text-sm divide-y divide-slate-100 bg-white">
+                        <!-- Items dinámicos -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="p-4 bg-slate-50/50 border-t border-slate-100 flex justify-between items-center px-8">
+            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider italic">Sistema de Fidelización de
+                Clientes</p>
+            <div id="hist_summary" class="text-sm font-bold text-slate-700"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openCreateClientModal() {
+        document.getElementById('modal_new_client').classList.remove('hidden');
+    }
+    function closeCreateClientModal() {
+        document.getElementById('modal_new_client').classList.add('hidden');
+    }
+
+    async function saveClient(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+
+        try {
+            const resp = await fetch('/api/clientes/nuevo', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await resp.json();
+            if (result.success) {
+                location.reload(); // Recarga simple para reflejar el nuevo cliente en la lista
+            } else {
+                alert(result.message);
+            }
+        } catch (e) {
+            alert('Error de conexión');
+        }
+    }
+
+    async function openClientSalesModal(clientId, clientName) {
+        document.getElementById('hist_client_name').innerText = clientName;
+        const tbody = document.getElementById('hist_table_body');
+        const summaryDiv = document.getElementById('hist_summary');
+        tbody.innerHTML = '<tr><td colspan="5" class="py-12 text-center"><div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div></td></tr>';
+        summaryDiv.innerText = '';
+
+        document.getElementById('modal_history').classList.remove('hidden');
+
+        try {
+            const resp = await fetch(`/api/clientes/${clientId}/ventas`);
+            const ventas = await resp.json();
+
+            tbody.innerHTML = '';
+            if (ventas.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-12 text-center text-slate-400 italic font-medium">Este cliente aún no registra compras.</td></tr>';
+                return;
+            }
+
+            let granTotal = 0;
+            ventas.forEach(v => {
+                granTotal += v.total;
+                const row = tbody.insertRow();
+
+                // Color de badge de estado
+                let estadoBadge = '';
+                if (v.estado === 'Emitida') estadoBadge = 'bg-emerald-50 text-emerald-600 border-emerald-100';
+                else if (v.estado === 'Anulada') estadoBadge = 'bg-rose-50 text-rose-600 border-rose-100';
+                else estadoBadge = 'bg-slate-50 text-slate-500 border-slate-100';
+
+                // Color de saldo
+                let saldoClass = v.saldo > 0 ? 'text-amber-600 font-black' : 'text-slate-500 font-bold';
+
+                row.innerHTML = `
+                    <td class="px-4 py-4 font-mono font-bold text-indigo-600 text-xs">${v.factura}</td>
+                    <td class="px-4 py-4 text-slate-500">${v.fecha}</td>
+                    <td class="px-4 py-4 font-black text-slate-900">$ ${v.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    <td class="px-4 py-4 ${saldoClass}">$ ${v.saldo.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                    <td class="px-4 py-4 text-right">
+                        <span class="text-[9px] px-2 py-0.5 rounded-full border ${estadoBadge} font-black uppercase tracking-widest">
+                            ${v.estado}
+                        </span>
+                    </td>
+                `;
+            });
+
+            summaryDiv.innerHTML = `Total Facturado: <span class="text-indigo-600 ml-1">$ ${granTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>`;
+
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="5" class="py-12 text-center text-red-500">Error al consultar el historial.</td></tr>';
+        }
+    }
+
+    function closeClientSalesModal() {
+        document.getElementById('modal_history').classList.add('hidden');
+    }
+</script>
+{% endblock %}

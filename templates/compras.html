@@ -1,0 +1,773 @@
+{% extends "base.html" %}
+
+{% block head %}
+<style>
+    /* Custom Scrollbar for lists */
+    .scroller::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .scroller::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+        <h1 class="text-3xl font-bold text-slate-900">Gestión de Compras</h1>
+        <p class="text-slate-500 mt-2">Registra entradas de inventario de forma eficiente.</p>
+    </div>
+    <button onclick="openGestionLotesModal()"
+        class="bg-white border-2 border-indigo-600 text-indigo-600 px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-600 hover:text-white transition-all shadow-sm active:scale-95 flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        Gestionar Lotes
+    </button>
+</header>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <!-- Formulario de Compra -->
+    <div class="lg:col-span-1">
+        <div class="bg-white p-6 rounded-xl shadow-lg border border-slate-100">
+            <h2 class="text-lg font-semibold text-slate-800 mb-4 border-b pb-2">Nueva Entrada</h2>
+
+            <form action="/compras" method="POST" class="space-y-5" onsubmit="return validateForm()">
+                <!-- Hidden Inputs -->
+                <input type="hidden" name="producto_id" id="h_producto_id">
+                <input type="hidden" name="lote_id" id="h_lote_id">
+                <input type="hidden" name="lote_codigo" id="h_lote_codigo">
+                <input type="hidden" name="fecha_vencimiento" id="h_fecha_vencimiento">
+                <input type="hidden" id="lote_mode" value=""> <!-- 'existing' or 'new' -->
+
+                <!-- Selección de Lote -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Lote</label>
+                    <div class="relative">
+                        <button type="button" onclick="openLoteModal()"
+                            class="w-full bg-white border border-slate-300 rounded-md shadow-sm py-2 px-3 text-left cursor-default focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            <span class="block truncate text-slate-500" id="display_lote">Seleccionar Lote...</span>
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+                                <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd"
+                                        d="M10 3a1 1 0 01.707.293l3 3a1 1 0 01-1.414 1.414L10 5.414 7.707 7.707a1 1 0 01-1.414-1.414l3-3A1 1 0 0110 3zm-3.707 9.293a1 1 0 011.414 0L10 14.586l2.293-2.293a1 1 0 011.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                        </button>
+                    </div>
+                    <p id="lote_hint" class="text-xs text-indigo-600 mt-1 hidden font-medium"></p>
+                </div>
+
+                <!-- Selección de Producto -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Producto</label>
+                    <div class="relative">
+                        <button type="button" id="btn_producto" onclick="openProductModal()"
+                            class="w-full bg-slate-100 border border-slate-300 rounded-md py-2 px-3 text-left cursor-default focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm text-slate-500"
+                            disabled>
+                            <span class="block truncate" id="display_producto">Seleccionar Producto...</span>
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-2 pointer-events-none">
+                                <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg"
+                                    viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd"
+                                        d="M10 3a1 1 0 01.707.293l3 3a1 1 0 01-1.414 1.414L10 5.414 7.707 7.707a1 1 0 01-1.414-1.414l3-3A1 1 0 0110 3zm-3.707 9.293a1 1 0 011.414 0L10 14.586l2.293-2.293a1 1 0 011.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
+                                        clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="cantidad" class="block text-sm font-medium text-slate-700 mb-1">Cantidad</label>
+                        <input type="number" name="cantidad" id="cantidad" required min="1"
+                            class="w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                    </div>
+                    <div>
+                        <label for="precio_costo" class="block text-sm font-medium text-slate-700 mb-1">Costo
+                            Unit.</label>
+                        <input type="number" name="precio_costo" id="precio_costo" required min="0" step="0.01"
+                            class="w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none transition-colors mt-4">
+                    Registrar Entrada
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de Historial -->
+    <div class="lg:col-span-2 space-y-4">
+        <!-- Buscador / Filtros -->
+        <div class="bg-white rounded-xl shadow border border-slate-100 p-4">
+            <form action="/compras" method="GET" class="flex flex-col sm:flex-row gap-4 items-end">
+                <div class="w-full sm:flex-1">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Buscar</label>
+                    <input type="text" name="q" value="{{ q }}" placeholder="Producto o Lote..."
+                        class="w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                </div>
+                <div class="w-full sm:w-auto">
+                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Fecha</label>
+                    <input type="date" name="fecha" value="{{ fecha }}"
+                        class="w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit"
+                        class="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 transition-colors">Filtrar</button>
+                    {% if q or fecha %}
+                    <a href="/compras"
+                        class="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors">Limpiar</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabla -->
+        <div class="bg-white rounded-xl shadow-lg border border-slate-100 flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-slate-800">Últimas Compras</h2>
+            </div>
+
+            <div class="overflow-x-auto overflow-y-auto max-h-[60vh]">
+                <table class="w-full text-left min-w-[600px]">
+                    <thead
+                        class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold tracking-wider sticky top-0 z-10 shadow-sm">
+                        <tr>
+                            <th class="px-6 py-3">Fecha</th>
+                            <th class="px-6 py-3">Producto</th>
+                            <th class="px-6 py-3">Lote</th>
+                            <th class="px-6 py-3 text-right">Cant.</th>
+                            <th class="px-6 py-3 text-right">Costo c/u</th>
+                            <th class="px-6 py-3 text-right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-sm">
+                        {% if historial %}
+                        {% for item in historial %}
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-6 py-4 text-slate-600 whitespace-nowrap">{{
+                                item.Compra_Detalle.fecha_compra.strftime('%d/%m/%Y') }}</td>
+                            <td class="px-6 py-4 font-medium text-slate-900">{{ item.Producto.nombre }}</td>
+                            <td class="px-6 py-4 text-slate-600">
+                                <span class="bg-slate-100 px-2 py-1 rounded text-xs font-mono whitespace-nowrap">{{
+                                    item.Lote.codigo }}</span>
+                            </td>
+                            <td class="px-6 py-4 text-right font-bold text-slate-800">{{
+                                item.Compra_Detalle.cantidad_inicial }}</td>
+                            <td class="px-6 py-4 text-right text-slate-600">${{
+                                "%.2f"|format(item.Compra_Detalle.precio_compra) }}</td>
+                            <td class="px-6 py-4 text-right font-semibold text-emerald-600">${{
+                                "%.2f"|format(item.Compra_Detalle.cantidad_inicial * item.Compra_Detalle.precio_compra)
+                                }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center text-slate-400 italic">No hay registros que
+                                coincidan con la búsqueda.</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Controls -->
+            {% if total_pages > 1 %}
+            <div
+                class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <span class="text-xs text-slate-500">Página {{ page }} de {{ total_pages }}</span>
+                <nav aria-label="Pagination" class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                    {% if page > 1 %}
+                    <a href="{{ url_for('compras', page=page-1, q=q, fecha=fecha) }}"
+                        class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Anterior</span>
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd"
+                                d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z"
+                                clip-rule="evenodd" />
+                        </svg>
+                    </a>
+                    {% endif %}
+                    <span
+                        class="relative inline-flex items-center px-4 py-2 border border-indigo-500 bg-indigo-50 text-sm font-medium text-indigo-600 z-10">{{
+                        page }}</span>
+                    {% if page + 1 <= total_pages %} <a href="{{ url_for('compras', page=page+1, q=q, fecha=fecha) }}"
+                        class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        {{ page + 1 }}</a>
+                        {% endif %}
+                        {% if page + 2 <= total_pages %} <a
+                            href="{{ url_for('compras', page=page+2, q=q, fecha=fecha) }}"
+                            class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            {{ page + 2 }}</a>
+                            {% endif %}
+                            {% if page + 2 < total_pages %} <span
+                                class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                                ...</span>
+                                <a href="{{ url_for('compras', page=total_pages, q=q, fecha=fecha) }}"
+                                    class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">{{
+                                    total_pages }}</a>
+                                {% endif %}
+                                {% if page < total_pages %} <a
+                                    href="{{ url_for('compras', page=page+1, q=q, fecha=fecha) }}"
+                                    class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                    <span class="sr-only">Siguiente</span>
+                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd"
+                                            d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                                            clip-rule="evenodd" />
+                                    </svg>
+                                    </a>
+                                    {% endif %}
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- MODALS -->
+<div id="modal_lote" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onclick="closeLoteModal()"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
+                <button onclick="closeLoteModal()"
+                    class="absolute top-2 right-2 text-gray-400 hover:text-gray-600 p-2 z-10">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6">
+                    <div class="flex justify-between items-center mb-4 pr-8">
+                        <h3 class="text-lg font-medium text-gray-900">Seleccionar Lote</h3>
+                        <button onclick="openNewLoteModal()"
+                            class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold">+ Nuevo Lote</button>
+                    </div>
+                    <input type="text" id="search_lote" onkeyup="filterLotes()" placeholder="Filtrar lote..."
+                        class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 mb-4 border">
+                    <ul id="list_lote" class="scroller max-h-60 overflow-y-auto divide-y divide-gray-100"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal_producto" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onclick="closeProductModal()"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg">
+                <button onclick="closeProductModal()"
+                    class="absolute top-2 right-2 text-gray-400 hover:text-gray-600 p-2 z-10">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6">
+                    <h3 class="text-lg font-medium text-gray-900 mb-4 pr-8">Seleccionar Producto</h3>
+                    <input type="text" id="search_prod" onkeyup="filterProducts()" placeholder="Buscar producto..."
+                        class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 mb-4 border">
+                    <ul id="list_prod" class="scroller max-h-60 overflow-y-auto divide-y divide-gray-100"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal_new_lote" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-gray-600 bg-opacity-80 transition-opacity"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4 text-center">
+            <div
+                class="relative transform overflow-hidden rounded-lg bg-white text-left shadow-2xl transition-all sm:w-full sm:max-w-sm">
+                <div class="bg-indigo-600 px-4 py-3">
+                    <h3 class="text-lg font-medium text-white">Nuevo Lote</h3>
+                </div>
+                <div class="px-6 py-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Código del Lote</label>
+                        <input type="text" id="new_lote_codigo"
+                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2 uppercase"
+                            placeholder="Ej: A-2024">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Fecha de Vencimiento</label>
+                        <input type="date" id="new_lote_vencimiento"
+                            class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2">
+                    </div>
+                </div>
+                <div class="bg-gray-50 px-4 py-3 sm:flex sm:flex-row-reverse sm:px-6">
+                    <button type="button" onclick="saveNewLote()"
+                        class="inline-flex w-full justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">Continuar</button>
+                    <button type="button" onclick="closeNewLoteModal()"
+                        class="mt-3 inline-flex w-full justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Gestión Administrativa de Lotes -->
+<div id="modal_gestion_lotes" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900 bg-opacity-60 backdrop-blur-sm" onclick="closeGestionLotesModal()"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div
+                class="relative transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all w-full max-w-4xl flex flex-col max-h-[90vh]">
+                <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                    <div class="flex items-center gap-4">
+                        <h3 class="text-xl font-bold text-slate-900">Panel de Control de Lotes</h3>
+                        <button onclick="openCategoriasModal()" title="Configurar Categorías"
+                            class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </button>
+                    </div>
+                    <button onclick="closeGestionLotesModal()"
+                        class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+                </div>
+
+                <div class="p-6 space-y-4 flex flex-col overflow-hidden">
+                    <!-- Filtros -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Buscar
+                                Código</label>
+                            <input type="text" id="filter_gestion_codigo" onkeyup="filterGestionLotes()"
+                                placeholder="Ej: LOTE-001"
+                                class="w-full rounded-lg border-slate-200 text-sm p-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1 ml-1">Estado</label>
+                            <select id="filter_gestion_estado" onchange="filterGestionLotes()"
+                                class="w-full rounded-lg border-slate-200 text-sm p-2 focus:ring-indigo-500">
+                                <option value="all">Todos los Lotes</option>
+                                <option value="active">Solo Abiertos</option>
+                                <option value="closed">Solo Cerrados</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <p class="text-[10px] text-slate-400 italic mb-2">Los lotes cerrados no permiten nuevas
+                                compras.</p>
+                        </div>
+                    </div>
+
+                    <!-- Tabla -->
+                    <div class="flex-1 overflow-auto border border-slate-100 rounded-xl shadow-inner bg-white">
+                        <table class="w-full text-left border-collapse">
+                            <thead
+                                class="bg-slate-50 sticky top-0 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                                <tr>
+                                    <th class="px-4 py-3">Código</th>
+                                    <th class="px-4 py-3">Vencimiento</th>
+                                    <th class="px-4 py-3 text-right">Stock</th>
+                                    <th class="px-4 py-3 text-right text-emerald-600">Gastos Adic.</th>
+                                    <th class="px-4 py-3 text-right text-indigo-600">Costo Total</th>
+                                    <th class="px-4 py-3 text-center">Estado</th>
+                                    <th class="px-4 py-3 text-right">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody_gestion_lotes" class="divide-y divide-slate-50 text-sm">
+                                <!-- Dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Configuración de Categorías de Gastos -->
+<div id="modal_categorias" class="fixed inset-0 z-[80] hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900 bg-opacity-70 backdrop-blur-sm" onclick="closeCategoriasModal()"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div
+                class="relative transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all w-full max-w-md">
+                <div class="bg-indigo-600 px-6 py-4 flex justify-between items-center text-white">
+                    <h3 class="text-lg font-bold">Categorías de Gastos</h3>
+                    <button onclick="closeCategoriasModal()"
+                        class="text-white/80 hover:text-white text-2xl">&times;</button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="flex gap-2">
+                        <input type="text" id="new_cat_nombre" placeholder="Nombre (ej: Flete)"
+                            class="flex-1 rounded-lg border-slate-300 text-sm focus:ring-indigo-500 p-2 border">
+                        <button onclick="saveCategoria()"
+                            class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-indigo-700 transition-all shadow-sm active:scale-95">Añadir</button>
+                    </div>
+                    <div class="border border-slate-100 rounded-xl overflow-hidden shadow-inner bg-slate-50">
+                        <ul id="list_categorias" class="divide-y divide-slate-100 max-h-60 overflow-y-auto">
+                            <!-- Dinámico -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: Registrar Gasto por Lote -->
+<div id="modal_registrar_gasto" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-slate-900 bg-opacity-70 backdrop-blur-sm" onclick="closeRegistrarGastoModal()"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div
+                class="relative transform overflow-hidden rounded-2xl bg-white shadow-2xl transition-all w-full max-w-lg">
+                <div class="bg-emerald-600 px-6 py-4 flex justify-between items-center text-white">
+                    <h3 class="text-lg font-bold">Registrar Gasto Adicional</h3>
+                    <button onclick="closeRegistrarGastoModal()"
+                        class="text-white/80 hover:text-white text-2xl">&times;</button>
+                </div>
+                <div class="p-6">
+                    <form id="form_gasto" class="space-y-4" onsubmit="saveGasto(event)">
+                        <input type="hidden" id="gasto_lote_id">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Lote
+                                Seleccionado</label>
+                            <input type="text" id="gasto_lote_codigo" disabled
+                                class="w-full rounded-lg border-slate-200 bg-slate-50 text-slate-500 text-sm p-3 font-mono font-bold">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Categoría</label>
+                                <div class="flex gap-2">
+                                    <select id="gasto_categoria_id" required
+                                        class="flex-1 rounded-lg border-slate-300 text-sm p-3 focus:ring-emerald-500 border">
+                                        <option value="">Seleccionar...</option>
+                                        <!-- Dinámico -->
+                                    </select>
+                                    <button type="button" onclick="openCategoriasModal()"
+                                        class="bg-slate-100 text-slate-600 px-3 rounded-lg hover:bg-slate-200 transition-all font-bold"
+                                        title="Nueva Categoría">+</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Monto ($)</label>
+                                <input type="number" id="gasto_monto" step="0.01" required placeholder="0.00"
+                                    class="w-full rounded-lg border-slate-300 text-sm p-3 focus:ring-emerald-500 border">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Descripción /
+                                Nota</label>
+                            <input type="text" id="gasto_descripcion" placeholder="Ej: Pago de flete terrestre"
+                                class="w-full rounded-lg border-slate-300 text-sm p-3 focus:ring-emerald-500 border">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Fecha de Gasto</label>
+                            <input type="date" id="gasto_fecha" required
+                                class="w-full rounded-lg border-slate-300 text-sm p-3 focus:ring-emerald-500 border">
+                        </div>
+                        <div class="pt-4">
+                            <button type="submit"
+                                class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg hover:bg-emerald-700 transition-all active:scale-95">
+                                Guardar Gasto
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script id="products-data" type="application/json">{{ productos_json|tojson }}</script>
+<script id="lotes-data" type="application/json">{{ lotes_json|tojson }}</script>
+<script>
+    const productsData = JSON.parse(document.getElementById('products-data').textContent);
+    const lotesData = JSON.parse(document.getElementById('lotes-data').textContent);
+
+    function openLoteModal() {
+        document.getElementById('modal_lote').classList.remove('hidden');
+        document.getElementById('search_lote').focus();
+        filterLotes();
+    }
+    function closeLoteModal() { document.getElementById('modal_lote').classList.add('hidden'); }
+    function filterLotes() {
+        const query = document.getElementById('search_lote').value.toLowerCase();
+        const list = document.getElementById('list_lote');
+        list.innerHTML = '';
+        lotesData.filter(l => l.codigo.toLowerCase().includes(query)).forEach(l => {
+            const li = document.createElement('li');
+            li.className = 'p-3 hover:bg-indigo-50 cursor-pointer transition-colors border-b border-gray-50';
+            li.innerHTML = `<div onclick="selectLoteExisting(${l.id}, '${l.codigo}')" class="flex justify-between items-center">
+                <span class="font-mono text-indigo-700 font-medium">${l.codigo}</span>
+                <span class="text-xs text-gray-400">Vence: ${l.vencimiento || 'N/A'}</span>
+            </div>`;
+            list.appendChild(li);
+        });
+    }
+
+    function selectLoteExisting(id, codigo) {
+        document.getElementById('h_lote_id').value = id;
+        document.getElementById('h_lote_codigo').value = '';
+        document.getElementById('lote_mode').value = 'existing';
+        document.getElementById('display_lote').innerText = codigo;
+        document.getElementById('display_lote').classList.replace('text-slate-500', 'text-slate-900');
+
+        const btnProd = document.getElementById('btn_producto');
+        btnProd.disabled = false;
+        btnProd.classList.remove('bg-slate-100', 'text-slate-400');
+        closeLoteModal();
+    }
+
+    function openNewLoteModal() { document.getElementById('modal_new_lote').classList.remove('hidden'); }
+    function closeNewLoteModal() { document.getElementById('modal_new_lote').classList.add('hidden'); }
+    function saveNewLote() {
+        const codigo = document.getElementById('new_lote_codigo').value.trim().toUpperCase();
+        if (!codigo) return alert('Código obligatorio');
+        document.getElementById('h_lote_id').value = '';
+        document.getElementById('h_lote_codigo').value = codigo;
+        document.getElementById('h_fecha_vencimiento').value = document.getElementById('new_lote_vencimiento').value;
+        document.getElementById('lote_mode').value = 'new';
+        document.getElementById('display_lote').innerText = codigo + ' (Nuevo)';
+        document.getElementById('btn_producto').disabled = false;
+        closeNewLoteModal(); closeLoteModal();
+        setTimeout(openProductModal, 300);
+    }
+
+    function openProductModal() {
+        document.getElementById('modal_producto').classList.remove('hidden');
+        document.getElementById('search_prod').focus();
+        filterProducts();
+    }
+    function closeProductModal() { document.getElementById('modal_producto').classList.add('hidden'); }
+    function filterProducts() {
+        const query = document.getElementById('search_prod').value.toLowerCase();
+        const list = document.getElementById('list_prod');
+        list.innerHTML = '';
+        productsData.filter(p => p.nombre.toLowerCase().includes(query)).forEach(p => {
+            const li = document.createElement('li');
+            li.className = 'p-3 hover:bg-indigo-50 cursor-pointer border-b border-gray-50';
+            li.innerHTML = `<div onclick="selectProduct(${p.id}, '${p.nombre}')" class="flex justify-between">
+                <span>${p.nombre} <small class="text-gray-400">(${p.categoria || ''})</small></span>
+                <span class="text-xs font-mono">Stock: ${p.stock}</span>
+            </div>`;
+            list.appendChild(li);
+        });
+    }
+    function selectProduct(id, nombre) {
+        document.getElementById('h_producto_id').value = id;
+        document.getElementById('display_producto').innerText = nombre;
+        document.getElementById('display_producto').classList.replace('text-slate-500', 'text-slate-900');
+        closeProductModal();
+    }
+    function validateForm() {
+        if (!document.getElementById('lote_mode').value || !document.getElementById('h_producto_id').value) {
+            alert('Lote y Producto son obligatorios'); return false;
+        }
+        return true;
+    }
+
+    // --- GESTIÓN DE LOTES LOGIC ---
+    let allLotesGestion = [];
+
+    async function openGestionLotesModal() {
+        document.getElementById('modal_gestion_lotes').classList.remove('hidden');
+        const tbody = document.getElementById('tbody_gestion_lotes');
+        tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-slate-400 animate-pulse">Cargando panel de control...</td></tr>';
+
+        try {
+            const resp = await fetch('/api/lotes/gestion');
+            allLotesGestion = await resp.json();
+            filterGestionLotes();
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-red-500">Error al cargar datos.</td></tr>';
+        }
+    }
+
+    function closeGestionLotesModal() {
+        document.getElementById('modal_gestion_lotes').classList.add('hidden');
+    }
+
+    function filterGestionLotes() {
+        const query = document.getElementById('filter_gestion_codigo').value.toLowerCase();
+        const estado = document.getElementById('filter_gestion_estado').value;
+        const tbody = document.getElementById('tbody_gestion_lotes');
+        tbody.innerHTML = '';
+
+        const filtered = allLotesGestion.filter(l => {
+            const matchesCode = l.codigo.toLowerCase().includes(query);
+            const matchesState = (estado === 'all') ||
+                (estado === 'active' && l.activo) ||
+                (estado === 'closed' && !l.activo);
+            return matchesCode && matchesState;
+        });
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-slate-400">No se encontraron lotes.</td></tr>';
+            return;
+        }
+
+        filtered.forEach(l => {
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 transition-colors';
+
+            const btnCerrar = l.activo
+                ? `<button onclick="cerrarLote(${l.id}, '${l.codigo}')" class="text-[10px] font-bold text-rose-600 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-100 transition-all">Cerrar Lote</button>`
+                : `<span class="text-[10px] font-bold text-slate-400 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">Finalizado</span>`;
+
+            const btnGasto = `<button onclick="openRegistrarGastoModal(${l.id}, '${l.codigo}')" class="text-[10px] font-bold text-emerald-600 hover:bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-100 transition-all ml-2" title="Añadir Gasto">+ Gasto</button>`;
+
+            const totalAterrizaje = (l.costo_base || 0) + (l.gastos_adicionales || 0);
+
+            tr.innerHTML = `
+                <td class="px-4 py-4 font-mono font-bold text-indigo-700">${l.codigo}</td>
+                <td class="px-4 py-4 text-slate-600">${l.vencimiento}</td>
+                <td class="px-4 py-4 text-right font-black text-slate-800">${l.stock}</td>
+                <td class="px-4 py-4 text-right font-semibold text-emerald-600">$${(l.gastos_adicionales || 0).toFixed(2)}</td>
+                <td class="px-4 py-4 text-right font-bold text-indigo-600">$${totalAterrizaje.toFixed(2)}</td>
+                <td class="px-4 py-4 text-center">
+                    <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${l.activo ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-100 text-slate-500 border-slate-200'}">
+                        ${l.activo ? 'Abierto' : 'Cerrado'}
+                    </span>
+                </td>
+                <td class="px-4 py-4 text-right">${btnCerrar}${btnGasto}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function cerrarLote(id, codigo) {
+        if (!confirm(`¿Estás seguro de cerrar el lote ${codigo}?\n\nEsta acción impedirá registrar nuevas compras en este lote, pero permitirá seguir vendiendo el stock existente.`)) return;
+
+        try {
+            const resp = await fetch(`/api/lotes/${id}/cerrar`, { method: 'POST' });
+            const result = await resp.json();
+            if (result.success) {
+                // Actualizar localmente y filtrar
+                const index = allLotesGestion.findIndex(l => l.id === id);
+                if (index !== -1) allLotesGestion[index].activo = false;
+                filterGestionLotes();
+
+                // Opcional: Recargar los datos globales de lotes para el selector principal si es necesario
+                // Pero como es un modal de gestión, con actualizar el UI el usuario ya ve el cambio.
+                alert(result.message);
+            } else {
+                alert(result.message);
+            }
+        } catch (e) {
+            alert('Error de conexión');
+        }
+    }
+
+    // --- GESTIÓN DE CATEGORÍAS ---
+    async function openCategoriasModal() {
+        document.getElementById('modal_categorias').classList.remove('hidden');
+        loadCategorias();
+    }
+    function closeCategoriasModal() { document.getElementById('modal_categorias').classList.add('hidden'); }
+
+    async function loadCategorias() {
+        const list = document.getElementById('list_categorias');
+        list.innerHTML = '<li class="p-4 text-center text-slate-400">Cargando...</li>';
+        const resp = await fetch('/api/gastos/categorias');
+        const cats = await resp.json();
+        list.innerHTML = '';
+        cats.forEach(c => {
+            const li = document.createElement('li');
+            li.className = 'flex justify-between items-center p-3 hover:bg-white transition-colors';
+            li.innerHTML = `
+                <span class="text-sm font-medium text-slate-700">${c.nombre}</span>
+                <button onclick="deleteCategory(${c.id})" class="text-rose-400 hover:text-rose-600">&times;</button>
+            `;
+            list.appendChild(li);
+        });
+
+        // Actualizar también el select en el modal de gastos si está abierto o se abrirá
+        const select = document.getElementById('gasto_categoria_id');
+        if (select) {
+            select.innerHTML = '<option value="">Seleccionar...</option>';
+            cats.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.nombre;
+                select.appendChild(opt);
+            });
+        }
+    }
+
+    async function saveCategoria() {
+        const name = document.getElementById('new_cat_nombre').value.trim();
+        if (!name) return;
+        const resp = await fetch('/api/gastos/categorias', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nombre: name })
+        });
+        const res = await resp.json();
+        if (res.success) {
+            document.getElementById('new_cat_nombre').value = '';
+            loadCategorias();
+        } else alert(res.message);
+    }
+
+    async function deleteCategory(id) {
+        if (!confirm('¿Eliminar esta categoría?')) return;
+        const resp = await fetch(`/api/gastos/categorias/${id}`, { method: 'DELETE' });
+        const res = await resp.json();
+        if (res.success) loadCategorias(); else alert(res.message);
+    }
+
+    // --- REGISTRO DE GASTOS ---
+    function openRegistrarGastoModal(loteId, loteCodigo) {
+        document.getElementById('gasto_lote_id').value = loteId;
+        document.getElementById('gasto_lote_codigo').value = loteCodigo;
+        document.getElementById('gasto_fecha').value = new Date().toISOString().split('T')[0];
+        document.getElementById('modal_registrar_gasto').classList.remove('hidden');
+        loadCategorias(); // Para llenar el select
+    }
+
+    function closeRegistrarGastoModal() { document.getElementById('modal_registrar_gasto').classList.add('hidden'); }
+
+    async function saveGasto(e) {
+        e.preventDefault();
+        const data = {
+            lote_id: document.getElementById('gasto_lote_id').value,
+            categoria_id: document.getElementById('gasto_categoria_id').value,
+            monto: document.getElementById('gasto_monto').value,
+            descripcion: document.getElementById('gasto_descripcion').value,
+            fecha: document.getElementById('gasto_fecha').value
+        };
+
+        const resp = await fetch('/api/gastos/nuevo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const res = await resp.json();
+        if (res.success) {
+            alert(res.message);
+            closeRegistrarGastoModal();
+            openGestionLotesModal(); // Recargar tabla de lotes para ver el nuevo monto
+        } else {
+            alert(res.message);
+        }
+    }
+</script>
+{% endblock %}

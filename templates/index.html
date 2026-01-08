@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Header Hero -->
+<header class="mb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+  <div>
+    <h1 class="text-4xl font-black text-slate-900 tracking-tight">Centro de Inteligencia</h1>
+    <p class="text-slate-500 mt-2 text-lg">Resumen ejecutivo y flujo financiero en tiempo real.</p>
+  </div>
+  <div class="flex gap-3">
+    <span
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 text-slate-600 text-xs font-bold uppercase tracking-wider">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      Sincronizado
+    </span>
+  </div>
+</header>
+
+<!-- GRID PRINCIPAL DE METRICAS -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+
+  <!-- CARD: Catálogo -->
+  <div
+    class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+    <div class="flex justify-between items-start">
+      <div class="p-3 bg-indigo-50 rounded-2xl text-indigo-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      </div>
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Catálogo</span>
+    </div>
+    <div class="mt-4">
+      <h3 class="text-3xl font-black text-slate-900">{{ stats.num_productos }}</h3>
+      <p class="text-slate-500 text-sm font-medium">Productos registrados</p>
+    </div>
+  </div>
+
+  <!-- CARD: Inventario Total -->
+  <div
+    class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+    <div class="flex justify-between items-start">
+      <div class="p-3 bg-blue-50 rounded-2xl text-blue-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+      </div>
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Stock Activo</span>
+    </div>
+    <div class="mt-4">
+      <h3 class="text-3xl font-black text-slate-900">{{ stats.inventario_total }}</h3>
+      <p class="text-slate-500 text-sm font-medium">Unidades en estantes</p>
+    </div>
+  </div>
+
+  <!-- CARD: Total Ventas -->
+  <div
+    class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+    <div class="flex justify-between items-start">
+      <div class="p-3 bg-emerald-50 rounded-2xl text-emerald-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+      </div>
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Ventas</span>
+    </div>
+    <div class="mt-4">
+      <h3 class="text-3xl font-black text-slate-900">{{ stats.total_ventas_count }}</h3>
+      <p class="text-slate-500 text-sm font-medium">Facturas emitidas</p>
+    </div>
+  </div>
+
+  <!-- CARD: Ventas por Cobrar (Interactivo) -->
+  <div
+    class="bg-amber-50 p-6 rounded-3xl shadow-sm border border-amber-100 flex flex-col justify-between hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+    <div class="flex justify-between items-start">
+      <div class="p-3 bg-amber-100 rounded-2xl text-amber-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <span class="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Cobranza</span>
+    </div>
+    <div class="mt-4">
+      <h3 class="text-3xl font-black text-amber-700">{{ stats.ventas_por_cobrar_count }}</h3>
+      <div class="flex justify-between items-center mt-1">
+        <p class="text-amber-600 text-sm font-medium">Pagos pendientes</p>
+        <button onclick="openDeudasModal()"
+          class="text-[10px] bg-amber-600 text-white px-2 py-1 rounded-lg font-black uppercase hover:bg-amber-700 transition-colors">Ver
+          Deudas</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SECCION FINANCIERA Y ALERTAS -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- CARD FINANCIERA: Utilidad Neta (Doble Ancho) -->
+  <div class="lg:col-span-2 bg-slate-900 p-8 rounded-[2rem] shadow-2xl relative overflow-hidden">
+    <div class="absolute top-0 right-0 p-12 opacity-10">
+      <svg class="w-64 h-64 text-white" fill="currentColor" viewBox="0 0 24 24">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z" />
+      </svg>
+    </div>
+    <div class="relative z-10">
+      <h3 class="text-slate-400 text-sm font-bold uppercase tracking-widest mb-2">Utilidad Neta Estimada</h3>
+      <div class="flex items-baseline gap-2">
+        <span class="text-5xl font-black text-white">$</span>
+        <span class="text-6xl font-black text-white tracking-tighter">{{ "{:,.2f}".format(stats.utilidad_neta) }}</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 mt-8 pt-8 border-t border-slate-800">
+        <div>
+          <p class="text-slate-500 text-[10px] font-bold uppercase mb-1">Ingresos</p>
+          <p class="text-emerald-400 font-black text-xl">+${{ "{:,.2f}".format(stats.ingresos_ventas) }}</p>
+        </div>
+        <div>
+          <p class="text-slate-500 text-[10px] font-bold uppercase mb-1">Inversión (Compras)</p>
+          <p class="text-rose-400 font-black text-xl">-${{ "{:,.2f}".format(stats.inversion_compras) }}</p>
+        </div>
+        <div>
+          <p class="text-slate-500 text-[10px] font-bold uppercase mb-1">Gastos Op.</p>
+          <p class="text-rose-400 font-black text-xl">-${{ "{:,.2f}".format(stats.gastos_operativos) }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD ALERTAS: Stock Bajo -->
+  <div class="bg-white p-6 rounded-[2rem] border-4 border-rose-50 shadow-lg flex flex-col justify-between">
+    <div class="flex justify-between items-start">
+      <div class="p-4 bg-rose-50 rounded-2xl text-rose-600 animate-pulse">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <span class="text-[10px] font-bold text-rose-500 uppercase tracking-widest">Alerta de Stock</span>
+    </div>
+    <div class="mt-6">
+      <h3 class="text-5xl font-black text-rose-600">{{ stats.alerta_stock_count }}</h3>
+      <p class="text-slate-800 font-bold text-lg mt-2">Productos por agotarse</p>
+      <p class="text-slate-500 text-sm mt-1">Requieren compra inmediata (Stock < 10).</p>
+    </div>
+    <a href="/inventario"
+      class="mt-6 w-full py-3 bg-rose-600 text-white rounded-xl text-center font-bold text-sm hover:bg-rose-700 transition-all shadow-lg active:scale-95">Revisar
+      Inventario</a>
+  </div>
+
+</div>
+
+<!-- MODAL: VENTAS POR COBRAR -->
+<div id="modal_deudas" class="fixed inset-0 z-[100] hidden" role="dialog" aria-modal="true">
+  <div class="fixed inset-0 bg-slate-900 bg-opacity-70 backdrop-blur-sm" onclick="closeDeudasModal()"></div>
+  <div class="fixed inset-0 z-10 overflow-y-auto">
+    <div class="flex min-h-full items-center justify-center p-4">
+      <div
+        class="relative transform overflow-hidden rounded-[2.5rem] bg-white shadow-2xl transition-all w-full max-w-4xl flex flex-col max-h-[85vh]">
+        <div class="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+          <div>
+            <h3 class="text-2xl font-black text-slate-900 tracking-tight">Cuentas por Cobrar</h3>
+            <p class="text-slate-500 text-sm">Gestiona los saldos pendientes de tus clientes.</p>
+          </div>
+          <button onclick="closeDeudasModal()"
+            class="text-slate-400 hover:text-slate-600 text-3xl font-bold">&times;</button>
+        </div>
+
+        <div class="p-8 overflow-y-auto">
+          <div class="border border-slate-100 rounded-3xl overflow-hidden shadow-inner bg-white">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                <tr>
+                  <th class="px-6 py-4">Factura</th>
+                  <th class="px-6 py-4">Cliente</th>
+                  <th class="px-6 py-4 text-right">Saldo Pendiente</th>
+                  <th class="px-6 py-4 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-50">
+                {% for deuda in stats.lista_deudas %}
+                <tr class="hover:bg-amber-50/30 transition-colors">
+                  <td class="px-6 py-5 font-mono font-bold text-indigo-600">#{{ deuda.numero }}</td>
+                  <td class="px-6 py-5 font-medium text-slate-800">{{ deuda.cliente }}</td>
+                  <td class="px-6 py-5 text-right font-black text-amber-600 text-lg">${{ "{:,.2f}".format(deuda.saldo)
+                    }}</td>
+                  <td class="px-6 py-5 text-right">
+                    <a href="/ventas?abrir_abono={{ deuda.id }}"
+                      class="inline-flex items-center gap-2 bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-amber-700 transition-all shadow-md active:scale-95">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Abonar Pago
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+                {% if not stats.lista_deudas %}
+                <tr>
+                  <td colspan="4" class="px-6 py-12 text-center text-slate-400 italic">No hay deudas pendientes.
+                    ¡Excelente!</td>
+                </tr>
+                {% endif %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openDeudasModal() { document.getElementById('modal_deudas').classList.remove('hidden'); }
+  function closeDeudasModal() { document.getElementById('modal_deudas').classList.add('hidden'); }
+</script>
+
+{% endblock %}
